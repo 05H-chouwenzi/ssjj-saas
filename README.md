@@ -93,3 +93,36 @@ tmp/       临时文件(诊断产物,随时可删)      legacy/ 改版前的旧�
 `tests/test_real_screenshots.py` 直接使用真实游戏截图做回归:核对房间列表每一行的难度、人数、锁状态,断言唯一符合条件的房间会被选中,并核对难度下拉、专家选项、挑战次数和房间列表按钮的位置。
 
 客户端改版导致识别失效时,按 `.zcode/skills/ssjj-recalibration/SKILL.md` 的流程重新标定。
+
+## Agent 接入(让 ZCode 能动手)
+
+程序自己就能通关;这个接入是给 **agent 一双能操作客户端的手**,用于识别失效时的诊断、
+临时点击、以及重新标定时核对画面。
+
+```powershell
+uv tool install windows-mcp      # 一次性安装
+启动MCP服务.bat                    # 提权启动 MCP 服务(监听 127.0.0.1:8000)
+```
+
+ZCode 的 MCP 配置写在 `~/.zcode/cli/config.json`(不要写进仓库):
+
+```json
+{"mcp": {"servers": {"windows": {"type": "http", "url": "http://127.0.0.1:8000/mcp"}}}}
+```
+
+仓库里也提供了同样的客户端,供脚本使用:
+
+```python
+from desktop.agent import connect
+
+mcp = connect()
+mcp.click(853, 456)      # 逻辑坐标，模块负责换算成物理像素
+print(mcp.screenshot())
+```
+
+三个必须知道的约束(详见 `.zcode/skills/ssjj-desktop-control/SKILL.md`):
+
+- **MCP 服务必须以管理员身份运行。** 游戏由 4399 启动器提权拉起,低权限进程移动鼠标会被系统静默拒绝(`SetCursorPos` 返回 False、error=0)。
+- **坐标要用逻辑坐标传入。** 游戏窗口是 DPI-Unaware(96)、服务端是 PerMonitor(144),Windows 会按 96/144 虚拟化,直接给物理坐标会偏 1/3。`desktop/agent.py` 已做换算。
+- **游戏在前台时会自己锁住光标**(实测锁在渲染中心),此时任何进程都移不动它;把焦点切到别的窗口即可。
+
