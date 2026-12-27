@@ -6,3 +6,5 @@ requests
 pynput
 pywebview
 numpy
+rapidocr-onnxruntime==1.4.4
+opencv-python

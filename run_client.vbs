@@ -16,9 +16,9 @@ Else
     py = "pythonw.exe"
 End If
 
-appPy = fso.BuildPath(baseDir, "app.py")
+appPy = fso.BuildPath(baseDir, "adventure_live.py")
 If Not fso.FileExists(appPy) Then
-    MsgBox "app.py not found.", vbCritical, "Sniper AI Helper"
+    MsgBox "adventure_live.py not found.", vbCritical, "Adventure Automation"
     WScript.Quit 1
 End If
 

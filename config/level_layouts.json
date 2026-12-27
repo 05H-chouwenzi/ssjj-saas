@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "description": "仅依据 map_01 至 map_12 中的文字、蓝色节点与红色手绘圈人工标注；不收录红色 Boss、玩家或聊天信息。",
+  "coordinate_system": {
+    "unit": "截图内像素",
+    "origin": "裁剪后截图左上角，x 向右、y 向下",
+    "center_definition": "蓝色关卡图标或光点的人工估计中心，不是红圈或文字的中心；存在数像素误差",
+    "crop_source_box_format": "原图 [left, top, right, bottom]，右、下边界不包含",
+    "calibration_warning": "这些坐标仅用于对应截图的布局参考。归一化或加上原图裁剪偏移仍不能直接用于当前窗口点击；窗口位置、客户区、DPI、缩放、分辨率、地图状态及界面变化均可能不同，必须先在当前窗口定位地图、校准坐标变换并验证目标。"
+  },
+  "source_index": "sanitized_docx_samples/索引.txt",
+  "layout_rules": {
+    "other_chapters": {"page_1_ordinary_count": 6, "page_2_ordinary_count": 4},
+    "island": {"page_1_ordinary_count": 7, "page_2_ordinary_count": 5},
+    "note": "页数与普通关卡数量为本参考的分类规则；占位项不证明被遮挡的编号或位置。红色 Boss 不计入。"
+  },
+  "samples": [
+    {"image": "sanitized_docx_samples/map_01.png", "chapter": "工业区", "page": 1, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 1, "center": [30, 62]}, {"level": 2, "center": [86, 123]}, {"level": 3, "center": [173, 49]}, {"level": 4, "center": [218, 169]}, {"level": 5, "center": [282, 120]}, {"level": 6, "center": [359, 59]}
+    ]},
+    {"image": "sanitized_docx_samples/map_02.png", "chapter": "工业区", "page": 2, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 7, "center": [66, 147]}, {"level": 8, "center": [96, 95]}, {"level": 9, "center": [199, 49]}, {"level": null, "center": null, "unknown_reason": "编号末位被红线遮挡，无法明确确认。"}
+    ]},
+    {"image": "sanitized_docx_samples/map_03.png", "chapter": "城市突袭", "page": 1, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 1, "center": [54, 38]}, {"level": 2, "center": [85, 121]}, {"level": 3, "center": [197, 131]}, {"level": null, "center": null, "unknown_reason": "文字编号受红线遮挡，无法明确确认。"}, {"level": 5, "center": null, "unknown_reason": "文字和节点可见，但没有红圈确认。"}, {"level": null, "center": null, "unknown_reason": "右侧编号不够清晰，无法明确确认。"}
+    ]},
+    {"image": "sanitized_docx_samples/map_04.png", "chapter": "城市突袭", "page": 2, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 7, "center": [53, 55]}, {"level": 8, "center": [90, 116]}, {"level": 9, "center": [218, 177]}, {"level": 10, "center": [271, 32]}
+    ]},
+    {"image": "sanitized_docx_samples/map_05.png", "chapter": "玛雅迷踪", "page": 1, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 1, "center": [57, 120]}, {"level": 2, "center": [125, 61]}, {"level": null, "center": null, "unknown_reason": "编号末位不够清晰。"}, {"level": 4, "center": [269, 179]}, {"level": 5, "center": [296, 56]}, {"level": 6, "center": [357, 117]}
+    ]},
+    {"image": "sanitized_docx_samples/map_06.png", "chapter": "玛雅迷踪", "page": 2, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 7, "center": [76, 111]}, {"level": 8, "center": [182, 32]}, {"level": 9, "center": [337, 72]}, {"level": 10, "center": [287, 170]}
+    ]},
+    {"image": "sanitized_docx_samples/map_07.png", "chapter": "沙漠主题（完整名称未确认）", "page": 1, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 1, "center": [70, 111]}, {"level": 2, "center": [147, 46]}, {"level": 3, "center": [160, 143]}, {"level": null, "center": null, "unknown_reason": "编号末位被红线遮挡。"}, {"level": 5, "center": [300, 84]}, {"level": 6, "center": [341, 148]}
+    ]},
+    {"image": "sanitized_docx_samples/map_08.png", "chapter": "沙漠主题（完整名称未确认）", "page": 2, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": null, "center": null, "unknown_reason": "编号末位被红线遮挡。"}, {"level": 8, "center": [84, 116]}, {"level": 9, "center": [171, 158]}, {"level": 10, "center": [261, 61]}
+    ]},
+    {"image": "sanitized_docx_samples/map_09.png", "chapter": "另一组城市背景（名称未确认）", "page": 1, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": null, "center": null, "unknown_reason": "编号被连线及红线遮挡。"}, {"level": 2, "center": [167, 47]}, {"level": 3, "center": [94, 157]}, {"level": 4, "center": [192, 162]}, {"level": 5, "center": [292, 171]}, {"level": 6, "center": [332, 43]}
+    ]},
+    {"image": "sanitized_docx_samples/map_10.png", "chapter": "另一组城市背景（名称未确认）", "page": 2, "layout": "other_chapters", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 7, "center": [39, 46]}, {"level": null, "center": null, "unknown_reason": "编号被连线遮挡，无法明确确认。"}, {"level": 9, "center": [217, 63]}, {"level": 10, "center": [250, 194]}
+    ]},
+    {"image": "sanitized_docx_samples/map_11.png", "chapter": "海岛主题", "page": 1, "layout": "island", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 1, "center": [120, 212]}, {"level": 2, "center": [40, 118]}, {"level": 3, "center": [130, 72]}, {"level": 4, "center": [185, 150]}, {"level": null, "center": null, "unknown_reason": "编号末位被红线遮挡。"}, {"level": 6, "center": [365, 149]}, {"level": null, "center": null, "unknown_reason": "右上文字被截图边缘裁切，编号不可见。"}
+    ]},
+    {"image": "sanitized_docx_samples/map_12.png", "chapter": "海岛主题", "page": 2, "layout": "island", "image_size": [438, 228], "crop_source_box": [370, 96, 808, 324], "nodes": [
+      {"level": 8, "center": [139, 49]}, {"level": 9, "center": [105, 124]}, {"level": 10, "center": [55, 181]}, {"level": 11, "center": [256, 156]}, {"level": 12, "center": [361, 57]}
+    ]}
+  ]
+}

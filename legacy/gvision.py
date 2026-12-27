@@ -56,7 +56,9 @@ THR_V2 = 0.45         # v2 最近邻分类的最低可信分
 
 # v2 模板集（2026-09-12 从实机截图重裁；判定=最近邻分类，抗字体渲染变化）
 DIFF_TPLS = ["d_nightmare", "d_speed", "d_expert", "d_common"]
-CNT_TPLS = ["n_1", "n_2", "n_4", "n_6"]
+CNT_TPLS = ["n_%d" % n for n in range(1, 7)]
+# 最近邻必须同时超过阈值并明显领先其他类别；缺少任何类别时不能排除误分类。
+CLASS_MARGIN = 0.08
 LOCK_CX_OFF = -149    # 锁图标中心相对人数列的偏移
 
 # 「人数」表头模板在基准图中的位置（make_templates.py 裁的是 1078..1152）
@@ -266,134 +268,133 @@ def lock_std(rgb, row_y, count_x=None, scale=1.0):
     return float(lum.std())
 
 
-def judge_row(rgb, prepped, row_idx, count_x=None, scale=1.0, row0_y=None, row_h=None):
-    """判定第 row_idx 行（从 1 开始）。
+def _template_exists(name):
+    return os.path.isfile(os.path.join(TPL_DIR, name + ".png"))
 
-    count_x：「人数」列实际中心 x（None 用基准）
-    scale ：面板相对基准的横向缩放（各列偏移随之缩放）
-    row0_y/row_h：动态检测的行格（None 用常量 ROW0_Y/ROW_H）
 
-    v2 逻辑：难度/人数用多模板最近邻分类（抗字体渲染变化），
-    锁用 lock_icon 模板匹配（替代亮度标准差）。
+def _classify_templates(prepped, names, cx, cy, search=5):
+    """仅在类别模板完整且最高分有足够优势时返回类别。"""
+    if not all(_template_exists(name) for name in names):
+        return None, {}
+    try:
+        scores = {name: match_score(prepped, name, cx, cy, search=search)
+                  for name in names}
+    except (OSError, ValueError):
+        return None, {}
+    if not all(np.isfinite(score) for score in scores.values()):
+        return None, scores
+    ranked = sorted(scores, key=scores.get, reverse=True)
+    if scores[ranked[0]] < THR_V2 or scores[ranked[0]] - scores[ranked[1]] < CLASS_MARGIN:
+        return None, scores
+    return ranked[0], scores
+
+
+def _recognize_count(prepped, cx, y):
+    """未能可靠验证分母时保持未知，即使 n_1..n_6 模板齐全也不分类。
+
+    实际列表还出现 1/3 和 1/12；只在六个人数模板间选最近邻，
+    无法证明分母是 6。需先有验证过的分母识别和充分的反例。
     """
+    return None, {}
+
+
+def _recognize_expert_level(rgb, prepped, row_y, count_x, scale):
+    """尚无可验证的专家编号位置和模板，不能从“专家”二字推测编号。"""
+    return None
+
+
+def _recognize_lock(prepped, cx, y):
+    """锁模板只提供有锁的正向证据，未命中并不能证明无锁。"""
+    names = [n for n in ("lock_icon", "lock_icon2") if _template_exists(n)]
+    if not names:
+        return None, None
+    try:
+        score = _max_of(names, prepped, cx, y, search=5)
+    except (OSError, ValueError):
+        return None, None
+    if not np.isfinite(score):
+        return None, None
+    return (True if score >= 0.55 else None), score
+
+
+def _recognize_starting(prepped, cx, y):
+    names = [n for n in ("status2", "status2_g") if _template_exists(n)]
+    if not names:
+        return None, None
+    try:
+        score = _max_of(names, prepped, cx, y, search=6)
+    except (OSError, ValueError):
+        return None, None
+    if not np.isfinite(score):
+        return None, None
+    return (True if score >= THR_V2 else None), score
+
+
+def _eligible_room(difficulty, expert_level, count, has_lock, starting):
+    # 身份检查避免 False 被当成数字 0，以及未知状态被当成无锁。
+    return (difficulty == "expert" and type(expert_level) is int
+            and expert_level in (4, 6, 7) and type(count) is int
+            and count in (3, 4, 5) and has_lock is False
+            and starting is True)
+
+
+def judge_row(rgb, prepped, row_idx, count_x=None, scale=1.0, row0_y=None, row_h=None):
+    """识别单个可见行；任何无法可靠识别的关键字段均保持未知。"""
     cx = count_x if count_x is not None else BASE_COUNT_X
     sc = scale if scale else 1.0
-    r0 = row0_y if row0_y else ROW0_Y
-    rh = row_h if row_h else ROW_H
+    r0 = row0_y if row0_y is not None else ROW0_Y
+    rh = row_h if row_h is not None else ROW_H
     y = r0 + (row_idx - 1) * rh + _PAD[1]
+    dx = cx + COL_OFFSET["difficulty"] * sc
+    sx = cx + COL_OFFSET["status"] * sc
 
-    off_diff = COL_OFFSET["difficulty"] * sc
-    off_stat = COL_OFFSET["status"] * sc
-    dx = cx + off_diff
-    sx = cx + off_stat
+    best_d, d_scores = _classify_templates(prepped, DIFF_TPLS, dx, y)
+    difficulty = {"d_nightmare": "nightmare", "d_speed": "speed",
+                  "d_expert": "expert", "d_common": "common"}.get(best_d, "unknown")
+    best_n, n_scores = _recognize_count(prepped, cx, y)
+    count = int(best_n[2:]) if best_n is not None else None
+    expert_level = _recognize_expert_level(rgb, prepped, y, cx, sc)
+    has_lock, lock_score = _recognize_lock(prepped, cx + LOCK_CX_OFF * sc, y)
+    starting, status_score = _recognize_starting(prepped, sx, y)
 
-    use_v2 = os.path.exists(os.path.join(TPL_DIR, "d_nightmare.png"))
-    if use_v2:
-        # ---- 难度：4 类最近邻 ----
-        d_scores = {t: match_score(prepped, t, dx, y, search=5) for t in DIFF_TPLS}
-        best_d = max(d_scores, key=lambda k: d_scores[k])
-        s_nm = d_scores["d_nightmare"]
-        is_nightmare = (best_d == "d_nightmare" and s_nm >= THR_V2)
-        is_hard = (best_d in ("d_speed", "d_common") and d_scores[best_d] >= THR_V2)
-        diff_name = {"d_nightmare": "nightmare", "d_speed": "speed",
-                     "d_expert": "expert", "d_common": "common"}.get(best_d, "unknown")
-
-        # ---- 人数：{1,2,4,6}/6 串最近邻 → 1 / 6 / 2-5 ----
-        n_scores = {t: match_score(prepped, t, cx, y, search=5) for t in CNT_TPLS}
-        best_n = max(n_scores, key=lambda k: n_scores[k])
-        if n_scores[best_n] < THR_V2:
-            count, count_is_1, count_is_6 = "?", False, False
-        elif best_n == "n_1":
-            count, count_is_1, count_is_6 = "1", True, False
-        elif best_n == "n_6":
-            count, count_is_1, count_is_6 = "6", False, True
-        else:
-            count, count_is_1, count_is_6 = "2-5", False, False
-
-        # ---- 状态：刚开始（蓝底橙字/黄底白字两模板取 max） ----
-        s_st = _max_of(["status2", "status2_g"], prepped, sx, y, search=6)
-        is_starting = s_st >= THR_V2
-
-        # ---- 锁：lock_icon 模板（双底色取 max）。
-        # 实测（2026-09-12 两帧 16 行样本）：有锁 0.68~0.97，无锁 0.23~0.48，0.55 分界清晰；
-        # 亮度 std 兜底会误报（无锁行可达 39+，ID 数字边缘干扰），已弃用。
-        s_lock_img = _max_of(["lock_icon", "lock_icon2"], prepped,
-                             cx + LOCK_CX_OFF * sc, y, search=5)
-        has_lock = s_lock_img >= 0.55
-        s_lock = s_lock_img
-
-        ok = (not has_lock) and is_nightmare and (not count_is_1) and \
-             (not count_is_6) and is_starting
-
-        return {
-            "row": row_idx,
-            "y": y,
-            "scores": {
-                "lock": round(s_lock, 3),
-                "nightmare": round(s_nm, 3),
-                "hard": round(float(max(d_scores["d_speed"], d_scores["d_common"])), 3),
-                "count1": round(n_scores["n_1"], 3),
-                "count6": round(n_scores["n_6"], 3),
-                "status": round(s_st, 3),
-                "diff_best": best_d,
-                "count_best": best_n,
-            },
-            "has_lock": has_lock,
-            "difficulty": diff_name if d_scores[best_d] >= THR_V2 else "unknown",
-            "count": count,
-            "starting": is_starting,
-            "ok": ok,
-        }
-
-    # ---- v1 旧逻辑回退（无 v2 模板时） ----
-    s_lock = lock_std(rgb, y, cx, sc)
-    s_nm = _max_of(["nightmare_y", "nightmare_g"], prepped, dx, y)
-    s_hd = match_score(prepped, "hard_g", dx, y)
-    s_c1 = _max_of(["count1_y", "count1_g"], prepped, cx, y)
-    s_c6 = _max_of(["count6_y", "count6_g"], prepped, cx, y)
-    s_st = _max_of(["status_y", "status_g"], prepped, sx, y)
-
-    has_lock = s_lock >= LOCK_STD_THR
-    is_nightmare = (s_nm >= THR_TEXT) and (s_nm > s_hd)
-    is_hard = (s_hd >= THR_TEXT) and (s_hd >= s_nm)
-    count_is_1 = (s_c1 >= THR_TEXT) and (s_c1 > s_c6)
-    count_is_6 = (s_c6 >= THR_TEXT) and (s_c6 >= s_c1)
-    is_starting = s_st >= THR_TEXT
-
-    ok = (not has_lock) and is_nightmare and (not count_is_1) and (not count_is_6) and is_starting
+    # 保留现有调用方打印用的分数字段，缺失时用 -1 表示没有有效分数。
+    def score(scores, name):
+        return round(float(scores.get(name, -1.0)), 3)
 
     return {
-        "row": row_idx,
-        "y": y,
+        "row": row_idx, "y": y,
         "scores": {
-            "lock": round(s_lock, 1),
-            "nightmare": round(s_nm, 3),
-            "hard": round(s_hd, 3),
-            "count1": round(s_c1, 3),
-            "count6": round(s_c6, 3),
-            "status": round(s_st, 3),
+            "lock": round(lock_score, 3) if lock_score is not None else -1.0,
+            "nightmare": score(d_scores, "d_nightmare"),
+            "hard": max(score(d_scores, "d_speed"), score(d_scores, "d_common")),
+            "count1": score(n_scores, "n_1"), "count6": score(n_scores, "n_6"),
+            "status": round(status_score, 3) if status_score is not None else -1.0,
+            "diff_best": best_d, "count_best": best_n,
         },
-        "has_lock": has_lock,
-        "difficulty": "nightmare" if is_nightmare else ("hard" if is_hard else "unknown"),
-        "count": "1" if count_is_1 else ("6" if count_is_6 else "2-5"),
-        "starting": is_starting,
-        "ok": ok,
+        "has_lock": has_lock, "difficulty": difficulty,
+        "expert_level": expert_level, "count": count, "starting": starting,
+        # 未定位人数表头时，基准坐标不能证明当前确实是房间列表。
+        "ok": count_x is not None and _eligible_room(
+            difficulty, expert_level, count, has_lock, starting),
     }
 
 
 def scan_rooms(rgb, prepped, rows=None, count_x=None, scale=1.0, row0_y=None, row_h=None):
-    rows = rows or MAX_ROWS
-    return [judge_row(rgb, prepped, i, count_x, scale, row0_y, row_h)
-            for i in range(1, rows + 1)]
+    """扫描当前可见行，合格行按人数降序排列，同人数保持原行顺序。
+
+    现有大厅调用方直接选扫描结果中的第一个合格行，因此排序也在此处执行。
+    """
+    rows = MAX_ROWS if rows is None else max(0, min(rows, MAX_ROWS))
+    result = [judge_row(rgb, prepped, i, count_x, scale, row0_y, row_h)
+              for i in range(1, rows + 1)]
+    return sorted(result, key=lambda r: (not r["ok"], -r["count"] if r["ok"] else 0))
 
 
 def pick_room(rgb, prepped, rows=None, count_x=None, scale=1.0, row0_y=None, row_h=None):
-    """返回第一个符合条件的房间行（dict）或 None。"""
-    for r in scan_rooms(rgb, prepped, rows=rows, count_x=count_x, scale=scale,
-                        row0_y=row0_y, row_h=row_h):
-        if r["ok"]:
-            return r
-    return None
+    """返回当前可见合格房间中人数最多的一行，同人数取最靠前行。"""
+    rooms = scan_rooms(rgb, prepped, rows=rows, count_x=count_x, scale=scale,
+                       row0_y=row0_y, row_h=row_h)
+    return next((room for room in rooms if room["ok"]), None)
 
 
 def click_x(count_x=None, scale=1.0):

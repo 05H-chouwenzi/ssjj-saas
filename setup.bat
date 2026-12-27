@@ -12,6 +12,7 @@ call .venv\Scripts\activate
 python -m pip install -U pip
 pip install -r requirements.txt
 echo [3/3] Done.
-echo Run the bot with:  python main.py
-echo Or check env first: python check_env.py
+echo Run the bot with:  试运行全地图.bat   (会自动申请管理员权限)
+echo Preview the UI:   预览任务界面.bat
+echo Read-only check:  诊断实机画面.bat
 pause

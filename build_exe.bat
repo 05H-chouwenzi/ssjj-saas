@@ -13,15 +13,15 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [2/3] 开始打包 (gui.py -> SniperAIConsole.exe) ...
-pyinstaller --onefile --noconsole --name SniperAIConsole --hidden-import requests gui.py
+echo [2/3] 开始打包 (adventure_live.py -> SniperAIConsole.exe) ...
+pyinstaller --onefile --noconsole --name SniperAIConsole --hidden-import requests --hidden-import rapidocr_onnxruntime adventure_live.py
 if errorlevel 1 (
     echo 打包失败。
     pause
     exit /b 1
 )
 
-echo [3/3] 复制 exe 到本目录（与 main.py / .venv 同级，便于双击运行）...
+echo [3/3] 复制 exe 到本目录（与 .venv 同级，便于双击运行）...
 copy /Y dist\SniperAIConsole.exe .\SniperAIConsole.exe >nul
 echo.
 echo 完成！双击本目录下的 SniperAIConsole.exe 即可运行控制台。
